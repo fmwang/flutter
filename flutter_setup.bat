@@ -8,6 +8,12 @@ set "COPY_HARFBUZZ=false"
 rem Store current directory
 set "CURRENT_DIR=%cd%"
 
+rem Set output directory for build files
+set "OUT_DIR=out\host_release"
+
+rem Set clean build flag
+set "CLEAN_BUILD=true"
+
 rem Change to engine\src directory
 echo Changing to engine\src directory...
 cd /d "%~dp0engine\src" 2>nul
@@ -41,9 +47,10 @@ if "%COPY_HARFBUZZ%"=="true" (
 )
 
 rem Delete out directory to ensure clean build
-echo Deleting out directory...
-if exist "out" (
-    call rm -rf "out"
+
+if "%CLEAN_BUILD%"=="true" and exist "%OUT_DIR%" (
+    echo Deleting out directory...
+    call rm -rf "%OUT_DIR%"
     if %ERRORLEVEL% neq 0 (
         echo Warning: Cannot delete out directory, insufficient permissions or files in use
         pause
@@ -53,40 +60,40 @@ if exist "out" (
 )
 
 rem Execute first command: Generate build files
-echo Executing: python ./flutter/tools/gn --unoptimized
-call python ./flutter/tools/gn --unoptimized
+echo Executing: python ./flutter/tools/gn --runtime-mode=release
+call python ./flutter/tools/gn --runtime-mode=release
 if %ERRORLEVEL% neq 0 (
-    echo Error: python ./flutter/tools/gn --unoptimized command failed
+    echo Error: python ./flutter/tools/gn --runtime-mode=release command failed
     exit /b %ERRORLEVEL%
 )
 
 rem Add Skia configuration to args.gn file
 echo Adding Skia configuration to args.gn file...
-echo skia_use_angle = true >> "out\host_debug_unopt\args.gn"
-echo skia_use_egl = true >> "out\host_debug_unopt\args.gn"
-echo Skia configuration added successfully to args.gn file
+echo skia_use_angle = true >> "%OUT_DIR%\args.gn"
+echo skia_use_egl = true >> "%OUT_DIR%\args.gn"
+echo Skia configuration added successfully to %OUT_DIR%\args.gn file
 
 rem Execute second command: Build txt_lib
-echo Executing: ninja -C out\host_debug_unopt flutter/third_party/txt:txt_lib
-call ninja -C out\host_debug_unopt flutter/third_party/txt:txt_lib
+echo Executing: ninja -C %OUT_DIR% flutter/third_party/txt:txt_lib
+call ninja -C %OUT_DIR% flutter/third_party/txt:txt_lib
 if %ERRORLEVEL% neq 0 (
-    echo Error: ninja -C out\host_debug_unopt flutter/third_party/txt:txt_lib command failed
+    echo Error: ninja -C %OUT_DIR% flutter/third_party/txt:txt_lib command failed
     exit /b %ERRORLEVEL%
 )
 
 rem Execute third command: Build angle_lib
-echo Executing: ninja -C out\host_debug_unopt third_party/angle:angle_lib
-call ninja -C out\host_debug_unopt third_party/angle:angle_lib
+echo Executing: ninja -C %OUT_DIR% third_party/angle:angle_lib
+call ninja -C %OUT_DIR% third_party/angle:angle_lib
 if %ERRORLEVEL% neq 0 (
-    echo Error: ninja -C out\host_debug_unopt third_party/angle:angle_lib command failed
+    echo Error: ninja -C %OUT_DIR% third_party/angle:angle_lib command failed
     exit /b %ERRORLEVEL%
 )
 
 rem Execute fourth command: Build libEGL_static
-echo Executing: ninja -C out\host_debug_unopt third_party/angle:libEGL_static
-call ninja -C out\host_debug_unopt third_party/angle:libEGL_static
+echo Executing: ninja -C %OUT_DIR% third_party/angle:libEGL_static
+call ninja -C %OUT_DIR% third_party/angle:libEGL_static
 if %ERRORLEVEL% neq 0 (
-    echo Error: ninja -C out\host_debug_unopt third_party/angle:libEGL_static command failed
+    echo Error: ninja -C %OUT_DIR% third_party/angle:libEGL_static command failed
     exit /b %ERRORLEVEL%
 )
 
